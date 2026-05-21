@@ -410,6 +410,32 @@
       </div>
     </div>
 
+    <div class="form-group" style="margin-bottom:14px;">
+      <label>🍓 低卡水果（可多选，每天100~200g自动算入加餐）</label>
+      <div class="checkbox-group" id="fruit-prefs">
+        <label class="chip active"><input type="checkbox" value="蓝莓" checked> 蓝莓</label>
+        <label class="chip active"><input type="checkbox" value="草莓" checked> 草莓</label>
+        <label class="chip"><input type="checkbox" value="西瓜"> 西瓜</label>
+        <label class="chip"><input type="checkbox" value="哈密瓜"> 哈密瓜</label>
+        <label class="chip"><input type="checkbox" value="桃子"> 桃子</label>
+        <label class="chip"><input type="checkbox" value="柚子"> 柚子</label>
+        <label class="chip"><input type="checkbox" value="圣女果"> 圣女果</label>
+        <label class="chip"><input type="checkbox" value="香蕉"> 香蕉</label>
+      </div>
+    </div>
+
+    <div class="form-group" style="margin-bottom:14px;">
+      <label>🥑 脂肪/用油偏好（可多选）</label>
+      <div class="checkbox-group" id="fat-prefs">
+        <label class="chip active"><input type="checkbox" value="橄榄油" checked> 橄榄油</label>
+        <label class="chip"><input type="checkbox" value="菜籽油"> 菜籽油</label>
+        <label class="chip"><input type="checkbox" value="花生油"> 花生油</label>
+        <label class="chip active"><input type="checkbox" value="坚果" checked> 坚果</label>
+        <label class="chip"><input type="checkbox" value="牛油果"> 牛油果</label>
+        <label class="chip"><input type="checkbox" value="花生酱"> 花生酱</label>
+      </div>
+    </div>
+
     <button class="btn" onclick="startGenerate()">🎯 生成我的30天减脂食谱</button>
   </div>
 
@@ -447,6 +473,7 @@
     <div class="card">
       <h2>📅 30天食谱</h2>
       <p class="desc">每天4餐：早餐 + 午餐 + 晚餐 + 加餐。蔬菜不限量，每餐至少一拳头。</p>
+      <div id="pref-warning" class="tip-box" style="display:none;margin-bottom:8px;"></div>
       <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
         <div class="week-tabs" id="week-tabs"></div>
         <button class="btn btn-sm btn-outline" onclick="reshuffle()" style="margin:0;white-space:nowrap;">🔀 换一批食谱</button>
@@ -530,12 +557,23 @@ const FOODS = {
   '鸡蛋':   { c:1,  p:13, f:9,  kcal:144 },
   '鱼肉':   { c:0,  p:18, f:4,  kcal:100 },
   '橄榄油': { c:0,  p:0,  f:100,kcal:900 },
+  '菜籽油': { c:0,  p:0,  f:100,kcal:900 },
+  '花生油': { c:0,  p:0,  f:100,kcal:900 },
   '坚果':   { c:20, p:20, f:50, kcal:580 },
+  '牛油果': { c:9,  p:2,  f:15, kcal:160 },
+  '花生酱': { c:22, p:25, f:50, kcal:590 },
   '酸奶':   { c:10, p:3,  f:3,  kcal:72 },
   '牛奶':   { c:5,  p:3,  f:4,  kcal:65 },
   '豆浆':   { c:1,  p:3,  f:2,  kcal:33 },
   '蛋白粉': { c:4,  p:75, f:2,  kcal:380 },
   '香蕉':   { c:22, p:1,  f:0,  kcal:93 },
+  '蓝莓':   { c:14, p:1,  f:0,  kcal:57 },
+  '草莓':   { c:8,  p:1,  f:0,  kcal:32 },
+  '西瓜':   { c:8,  p:0,  f:0,  kcal:30 },
+  '哈密瓜': { c:8,  p:0,  f:0,  kcal:34 },
+  '桃子':   { c:10, p:1,  f:0,  kcal:39 },
+  '柚子':   { c:9,  p:1,  f:0,  kcal:38 },
+  '圣女果': { c:4,  p:1,  f:0,  kcal:22 },
 };
 
 // ============ MEAL TEMPLATES ============
@@ -615,6 +653,8 @@ function generate() {
   };
   const carbPrefs = getChecked('carb-prefs');
   const proteinPrefs = getChecked('protein-prefs');
+  const fruitPrefs = getChecked('fruit-prefs');
+  const fatPrefs = getChecked('fat-prefs');
 
   // --- Calculations ---
   let bmr;
@@ -668,91 +708,100 @@ function generate() {
   document.getElementById('bar-f').style.width = '20%';
 
   // --- Generate 30-day meal plan ---
-  // We create 4 weeks, each with 7 days.
-  // For food selection, filter templates by user preferences or use all available
+  // Dynamic approach: build meals directly from user-selected food pools
 
-  const filterCarb = (food) => carbPrefs.length === 0 || carbPrefs.includes(food);
-  const filterProtein = (food) => proteinPrefs.length === 0 || proteinPrefs.includes(food);
+  // Food pools from user preferences
+  const breakfastCarbs = carbPrefs.filter(c => ['燕麦','全麦面包'].includes(c));
+  const allCarbs = carbPrefs.length > 0 ? carbPrefs : ['米饭','燕麦','土豆','红薯'];
+  const allProteins = proteinPrefs.filter(p => p !== '鸡蛋'); // eggs reserved for breakfast
+  const veggiePool = ['西兰花','菠菜','小白菜','油麦菜','卷心菜','青椒','番茄','黄瓜','生菜','冬瓜','金针菇','杏鲍菇','彩椒','洋葱'];
 
-  // Filter templates based on preferences
-  const availBreakfasts = BREAKFAST_TEMPLATES.filter(t => filterCarb(t.carb) && filterProtein(t.protein));
-  const availLunches = LUNCH_TEMPLATES.filter(t => filterCarb(t.carb) && filterProtein(t.protein));
-  const availDinners = DINNER_TEMPLATES.filter(t => filterCarb(t.carb) && filterProtein(t.protein));
+  // Fat pools
+  const oilFats = fatPrefs.filter(f => ['橄榄油','菜籽油','花生油'].includes(f));
+  const solidFats = fatPrefs.filter(f => ['坚果','牛油果','花生酱'].includes(f));
+  const cookingOils = oilFats.length > 0 ? oilFats : ['橄榄油'];
+  const snackFats = solidFats.length > 0 ? solidFats : ['坚果'];
 
-  // If none available, use a safe default
-  const safeBf = availBreakfasts.length > 0 ? availBreakfasts : [{ name:'燕麦鸡蛋', carb:'燕麦', protein:'鸡蛋' }];
-  const safeLu = availLunches.length > 0 ? availLunches : [{ name:'鸡胸西兰花', carb:'米饭', protein:'鸡胸肉', veg:['西兰花'] }];
-  const safeDi = availDinners.length > 0 ? availDinners : [{ name:'鸡胸小白菜', carb:'红薯', protein:'鸡胸肉', veg:['小白菜'] }];
+  // Pick a fallback breakfast carb if nothing selected
+  const bfCarbPool = breakfastCarbs.length > 0 ? breakfastCarbs : ['燕麦'];
 
-  // Build 4 weeks of meals
+  // Build 4 weeks of meals dynamically
   const allWeeks = [];
   for (let w = 0; w < 4; w++) {
     const week = [];
     for (let d = 0; d < 7; d++) {
-      const offset = shuffleSeed * 3; // each reshuffle shifts all templates
-      const bf = safeBf[(w * 7 + d + offset) % safeBf.length];
-      const lu = safeLu[(w * 7 + d + offset) % safeLu.length];
-      const di = safeDi[(w * 7 + d + offset) % safeDi.length];
-      const sn = SNACK_TEMPLATES[(w * 7 + d + offset) % SNACK_TEMPLATES.length];
+      const dayIdx = w * 7 + d;
+      const offset = shuffleSeed * 3;
 
-      // Calculate breakfast quantities
-      // Breakfast: carb from carb source, protein from eggs only, fat from egg yolks
-      const bfCarbG = meals.breakfast.carb;
-      const bfCarbFoodG = gramsForTarget(bf.carb, 'c', bfCarbG);
-
-      // Egg contribution — all breakfast protein comes from eggs
-      // Account for trace protein from carb source
-      const bfCarbProtein = Math.round(bfCarbFoodG * FOODS[bf.carb].p / 100);
-      const eggTargetProtein = meals.breakfast.protein - bfCarbProtein;
-      const eggG = Math.min(200, gramsForTarget('鸡蛋', 'p', Math.max(10, eggTargetProtein))); // max 4 eggs
+      // --- Breakfast: carb from breakfast pool + max 2 eggs ---
+      const bfCarb = bfCarbPool[(dayIdx + offset) % bfCarbPool.length];
+      const bfCarbG = gramsForTarget(bfCarb, 'c', meals.breakfast.carb);
+      const bfCarbProtein = Math.round(bfCarbG * FOODS[bfCarb].p / 100);
+      const eggG = 110; // fixed at 2 eggs (~55g each)
       const eggProtein = Math.round(eggG * FOODS['鸡蛋'].p / 100);
       const eggFat = Math.round(eggG * FOODS['鸡蛋'].f / 100);
-
-      // Total breakfast macros
       const totalBfProtein = bfCarbProtein + eggProtein;
       const totalBfFat = eggFat;
-      const totalBfCarb = bfCarbG;
+      // Redistribute unmet breakfast protein to lunch & dinner
+      const bfProteinShortfall = Math.max(0, meals.breakfast.protein - totalBfProtein);
+      const extraLunchProtein = Math.round(bfProteinShortfall * 0.6);
+      const extraDinnerProtein = bfProteinShortfall - extraLunchProtein;
 
-      // Calculate lunch quantities
-      const luCarbG = Math.round(meals.lunch.carb * 0.90); // 90% from main carb source
-      const luProteinG = Math.round(meals.lunch.protein * 0.85); // 85% from main protein
-      const luCarbFoodG = gramsForTarget(lu.carb, 'c', luCarbG);
-      const luProteinFoodG = gramsForTarget(lu.protein, 'p', luProteinG);
-
-      // Fat from cooking oil + what's in protein source
-      const luProteinFat = Math.round(luProteinFoodG * FOODS[lu.protein].f / 100);
+      // --- Lunch: pick any carb + any protein + 2 veggies + cooking oil ---
+      const luCarb = allCarbs[(dayIdx + offset) % allCarbs.length];
+      const luProtein = allProteins.length > 0 ? allProteins[(dayIdx + offset + 1) % allProteins.length] : '鸡胸肉';
+      const luVeg1 = veggiePool[(dayIdx * 2) % veggiePool.length];
+      const luVeg2 = veggiePool[(dayIdx * 2 + 3) % veggiePool.length];
+      const luCarbG = gramsForTarget(luCarb, 'c', Math.round(meals.lunch.carb * 0.90));
+      const luProteinG = gramsForTarget(luProtein, 'p', Math.round(meals.lunch.protein * 0.85) + extraLunchProtein);
+      const luProteinFat = Math.round(luProteinG * FOODS[luProtein].f / 100);
+      const luOil = cookingOils[dayIdx % cookingOils.length];
       const luOilG = Math.max(3, meals.lunch.fat - luProteinFat);
 
-      // Calculate dinner quantities
-      const diCarbG = Math.round(meals.dinner.carb * 0.90);
-      const diProteinG = Math.round(meals.dinner.protein * 0.85);
-      const diCarbFoodG = gramsForTarget(di.carb, 'c', diCarbG);
-      const diProteinFoodG = gramsForTarget(di.protein, 'p', diProteinG);
-      const diProteinFat = Math.round(diProteinFoodG * FOODS[di.protein].f / 100);
+      // --- Dinner: pick a different carb + different protein if possible ---
+      const diCarb = allCarbs.length > 1 ? allCarbs[(dayIdx + offset + 2) % allCarbs.length] : allCarbs[0];
+      const diProtein = allProteins.length > 1 ? allProteins[(dayIdx + offset + 3) % allProteins.length] : (allProteins[0] || '鸡胸肉');
+      const diVeg1 = veggiePool[(dayIdx * 2 + 5) % veggiePool.length];
+      const diVeg2 = veggiePool[(dayIdx * 2 + 7) % veggiePool.length];
+      const diCarbG = gramsForTarget(diCarb, 'c', Math.round(meals.dinner.carb * 0.90));
+      const diProteinG = gramsForTarget(diProtein, 'p', Math.round(meals.dinner.protein * 0.85) + extraDinnerProtein);
+      const diProteinFat = Math.round(diProteinG * FOODS[diProtein].f / 100);
+      const diOil = cookingOils[(dayIdx + 1) % cookingOils.length];
       const diOilG = Math.max(3, meals.dinner.fat - diProteinFat);
 
-      // Calculate snack
-      const snackDesc = sn.items.map(item => {
-        if (item.g) return `${item.food} ${item.g}g`;
-        // Calculate nut grams from snack fat target
-        const nutG = Math.round(meals.snack.fat / (FOODS['坚果'].f / 100));
-        return `${item.food} ${Math.max(10, nutG)}g`;
-      }).join(' + ');
+      // --- Snack: snack fat + optional fruit ---
+      let fruitName = null, fruitG = 0, fruitCarb = 0;
+      if (fruitPrefs.length > 0) {
+        fruitName = fruitPrefs[(dayIdx + offset) % fruitPrefs.length];
+        fruitG = 150;
+        fruitCarb = Math.round(fruitG * FOODS[fruitName].c / 100);
+      }
+      const snackFat = snackFats[dayIdx % snackFats.length];
+      const snackFatFood = FOODS[snackFat];
+      const snackRemainingFat = meals.snack.fat;
+      const snackRawG = snackFatFood.f >= 90
+        ? Math.max(3, Math.round(snackRemainingFat / (snackFatFood.f / 100) * 0.5))
+        : Math.max(5, Math.round(snackRemainingFat / (snackFatFood.f / 100)));
+      const snackFinalG = fruitName ? Math.max(3, snackRawG - 3) : snackRawG;
+
+      const snackItems = [`${snackFat} ${snackFinalG}g`];
+      if (fruitName) snackItems.push(`🍓 ${fruitName} ${fruitG}g`);
+      const snackDesc = snackItems.join(' + ');
 
       const dayNames = ['周一','周二','周三','周四','周五','周六','周日'];
 
       week.push({
         day: dayNames[d],
         breakfast: {
-          desc: `${bf.carb} ${bfCarbFoodG}g + 鸡蛋 ${eggG}g(${Math.round(eggG/50)}个)`,
-          macros: `碳${bfCarbG}g 蛋${totalBfProtein}g 脂${totalBfFat}g`
+          desc: `${bfCarb} ${bfCarbG}g + 鸡蛋 2个（${eggG}g）`,
+          macros: `碳${meals.breakfast.carb}g 蛋${totalBfProtein}g 脂${totalBfFat}g`
         },
         lunch: {
-          desc: `${lu.carb} ${luCarbFoodG}g + ${lu.protein} ${luProteinFoodG}g + ${lu.veg.join('、')} + 油${luOilG}g`,
+          desc: `${luCarb} ${luCarbG}g + ${luProtein} ${luProteinG}g + ${luVeg1}、${luVeg2} + ${luOil}${luOilG}g`,
           macros: `碳${meals.lunch.carb}g 蛋${meals.lunch.protein}g 脂${meals.lunch.fat}g`
         },
         dinner: {
-          desc: `${di.carb} ${diCarbFoodG}g + ${di.protein} ${diProteinFoodG}g + ${di.veg.join('、')} + 油${diOilG}g`,
+          desc: `${diCarb} ${diCarbG}g + ${diProtein} ${diProteinG}g + ${diVeg1}、${diVeg2} + ${diOil}${diOilG}g`,
           macros: `碳${meals.dinner.carb}g 蛋${meals.dinner.protein}g 脂${meals.dinner.fat}g`
         },
         snack: {
@@ -852,6 +901,12 @@ function scrollToInput() {
 document.querySelectorAll('.chip').forEach(chip => {
   chip.addEventListener('click', function(e) {
     e.preventDefault();
+    const group = this.parentElement; // the checkbox-group div
+    const activeChips = group.querySelectorAll('.chip.active');
+    // Prevent deselecting the last active chip in the group
+    if (this.classList.contains('active') && activeChips.length <= 1) {
+      return; // can't deselect the last one
+    }
     this.classList.toggle('active');
     const input = this.querySelector('input');
     if (input) input.checked = this.classList.contains('active');
