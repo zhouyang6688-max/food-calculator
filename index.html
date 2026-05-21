@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>30天减脂饮食生成器</title>
+<style>
+  :root {
+    --bg: #fafaf9;
+    --card: #ffffff;
+    --text: #1c1917;
+    --sub: #78716c;
+    --border: #e7e5e4;
+    --accent: #16a34a;
+    --accent-hover: #15803d;
+    --tag-bg: #f0fdf4;
+    --tag-text: #166534;
+    --warn: #fef3c7;
+    --warn-text: #92400e;
+    --radius: 12px;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+    padding: 16px;
+  }
+  .container { max-width: 720px; margin: 0 auto; }
+
+  /* Header */
+  .header {
+    text-align: center;
+    padding: 32px 0 24px;
+  }
+  .header h1 {
+    font-size: 28px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    margin-bottom: 6px;
+  }
+  .header .subtitle {
+    color: var(--sub);
+    font-size: 15px;
+  }
+
+  /* Card */
+  .card {
+    background: var(--card);
+    border-radius: var(--radius);
+    padding: 24px;
+    margin-bottom: 16px;
+    border: 1px solid var(--border);
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+  .card h2 {
+    font-size: 18px;
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+  .card .desc {
+    color: var(--sub);
+    font-size: 13px;
+    margin-bottom: 18px;
+  }
+
+  /* Form */
+  .form-row {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+  }
+  .form-group {
+    flex: 1;
+    min-width: 100px;
+  }
+  .form-group label {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 4px;
+    color: var(--sub);
+  }
+  .form-group input, .form-group select {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 15px;
+    background: var(--bg);
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .form-group input:focus, .form-group select:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(22,163,74,0.1);
+  }
+
+  /* Checkbox group */
+  .checkbox-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 4px;
+  }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 6px 12px;
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    font-size: 13px;
+    cursor: pointer;
+    user-select: none;
+    transition: all 0.15s;
+    background: var(--bg);
+  }
+  .chip.active {
+    background: var(--tag-bg);
+    border-color: var(--accent);
+    color: var(--tag-text);
+    font-weight: 600;
+  }
+  .chip input { display: none; }
+
+  /* Button */
+  .btn {
+    display: block;
+    width: 100%;
+    padding: 14px;
+    background: var(--accent);
+    color: white;
+    border: none;
+    border-radius: 10px;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.2s;
+    margin-top: 8px;
+    letter-spacing: 0.5px;
+  }
+  .btn:hover { background: var(--accent-hover); }
+  .btn:active { transform: scale(0.98); }
+  .btn-sm {
+    display: inline-block;
+    padding: 8px 16px;
+    font-size: 13px;
+    width: auto;
+    margin: 4px;
+  }
+  .btn-outline {
+    background: white;
+    color: var(--accent);
+    border: 1px solid var(--accent);
+  }
+  .btn-outline:hover {
+    background: var(--tag-bg);
+  }
+
+  /* Results */
+  #results { display: none; }
+  .result-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .stat-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    gap: 10px;
+    margin: 16px 0;
+  }
+  .stat {
+    background: var(--bg);
+    padding: 14px;
+    border-radius: 10px;
+    text-align: center;
+  }
+  .stat .val {
+    font-size: 24px;
+    font-weight: 800;
+    color: var(--accent);
+  }
+  .stat .lbl {
+    font-size: 12px;
+    color: var(--sub);
+    margin-top: 2px;
+  }
+
+  .macro-bar {
+    display: flex;
+    height: 8px;
+    border-radius: 4px;
+    overflow: hidden;
+    margin: 12px 0;
+  }
+  .macro-bar .c { background: #f59e0b; }
+  .macro-bar .p { background: #ef4444; }
+  .macro-bar .f { background: #8b5cf6; }
+
+  .macro-legend {
+    display: flex;
+    gap: 16px;
+    font-size: 13px;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+  }
+  .macro-legend span { display: flex; align-items: center; gap: 4px; }
+  .macro-legend .dot {
+    width: 10px; height: 10px;
+    border-radius: 50%; display: inline-block;
+  }
+
+  /* Week selector */
+  .week-tabs {
+    display: flex;
+    gap: 6px;
+    margin: 16px 0;
+    flex-wrap: wrap;
+  }
+  .week-tab {
+    padding: 8px 14px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 13px;
+    cursor: pointer;
+    background: var(--bg);
+    transition: all 0.15s;
+    font-weight: 600;
+  }
+  .week-tab.active {
+    background: var(--accent);
+    color: white;
+    border-color: var(--accent);
+  }
+
+  /* Meal table */
+  .meal-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    margin-top: 8px;
+  }
+  .meal-table th {
+    background: var(--bg);
+    padding: 10px 8px;
+    text-align: center;
+    font-weight: 700;
+    border-bottom: 2px solid var(--border);
+    white-space: nowrap;
+  }
+  .meal-table td {
+    padding: 12px 8px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+    line-height: 1.5;
+  }
+  .meal-table tr:hover td { background: #fafaf9; }
+  .meal-table .day-label {
+    font-weight: 700;
+    text-align: center;
+    white-space: nowrap;
+  }
+  .meal-table .meal-name {
+    font-size: 11px;
+    color: var(--sub);
+    font-weight: 600;
+  }
+  .meal-table .highlight {
+    background: var(--tag-bg);
+    color: var(--tag-text);
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-weight: 600;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+
+  /* Footer */
+  .footer {
+    text-align: center;
+    padding: 32px 0;
+    color: var(--sub);
+    font-size: 12px;
+  }
+
+  /* Print */
+  @media print {
+    body { background: white; padding: 0; }
+    .card { box-shadow: none; border: 1px solid #ddd; break-inside: avoid; }
+    #input-card, .week-tabs, .btn, .footer { display: none; }
+    #results { display: block !important; }
+    .meal-table { font-size: 11px; }
+    .meal-table td { padding: 6px 4px; }
+  }
+
+  /* Mobile */
+  @media (max-width: 480px) {
+    .header h1 { font-size: 22px; }
+    .card { padding: 16px; }
+    .form-group input, .form-group select { font-size: 14px; padding: 8px 10px; }
+    .meal-table { font-size: 11px; }
+    .meal-table th, .meal-table td { padding: 6px 4px; }
+  }
+
+  .tip-box {
+    background: var(--warn);
+    color: var(--warn-text);
+    padding: 12px 16px;
+    border-radius: 8px;
+    font-size: 13px;
+    margin: 12px 0;
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <!-- Header -->
+  <div class="header">
+    <h1>🥗 30天减脂饮食生成器</h1>
+    <p class="subtitle">输入你的数据，一键生成专属减脂食谱</p>
+  </div>
+
+  <!-- Input Card -->
+  <div class="card" id="input-card">
+    <h2>📋 填入你的信息</h2>
+    <p class="desc">所有数据仅用于计算，不会上传到任何服务器</p>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label>性别</label>
+        <select id="gender">
+          <option value="female">女性</option>
+          <option value="male">男性</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>年龄</label>
+        <input type="number" id="age" value="28" min="15" max="80" placeholder="岁">
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label>身高 (cm)</label>
+        <input type="number" id="height" value="163" min="140" max="220" placeholder="cm">
+      </div>
+      <div class="form-group">
+        <label>体重 (kg)</label>
+        <input type="number" id="weight" value="65" min="40" max="200" placeholder="kg">
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label>每周运动天数</label>
+        <select id="activity">
+          <option value="1.2">久坐 — 几乎不运动</option>
+          <option value="1.375">轻度 — 每周散步 1-3 天</option>
+          <option value="1.55" selected>中度 — 每周运动 3-5 天</option>
+          <option value="1.725">高度 — 每周高强度 6-7 天</option>
+          <option value="1.9">极高度 — 体力劳动+每天训练</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label>每日热量缺口 (kcal)</label>
+        <input type="number" id="deficit" value="500" min="200" max="1000" step="10" placeholder="500">
+      </div>
+      <div class="form-group" style="display:flex;align-items:flex-end;padding-bottom:2px;">
+        <span style="font-size:12px;color:var(--sub);line-height:1.4;">
+          💡 建议设置 <strong>300~500</strong> kcal<br>
+          温和减脂 300 · 标准减脂 500 · 冲刺 700
+        </span>
+      </div>
+    </div>
+
+    <div class="form-group" style="margin-bottom:14px;">
+      <label>碳水偏好（可多选）</label>
+      <div class="checkbox-group" id="carb-prefs">
+        <label class="chip active"><input type="checkbox" value="燕麦" checked> 燕麦</label>
+        <label class="chip active"><input type="checkbox" value="米饭" checked> 米饭</label>
+        <label class="chip"><input type="checkbox" value="糙米"> 糙米</label>
+        <label class="chip active"><input type="checkbox" value="土豆"> 土豆</label>
+        <label class="chip active"><input type="checkbox" value="红薯"> 红薯</label>
+        <label class="chip"><input type="checkbox" value="全麦面包"> 全麦面包</label>
+      </div>
+    </div>
+
+    <div class="form-group" style="margin-bottom:14px;">
+      <label>蛋白质偏好（可多选）</label>
+      <div class="checkbox-group" id="protein-prefs">
+        <label class="chip active"><input type="checkbox" value="鸡胸肉" checked> 鸡胸肉</label>
+        <label class="chip active"><input type="checkbox" value="鸡蛋" checked> 鸡蛋</label>
+        <label class="chip"><input type="checkbox" value="牛肉"> 牛肉</label>
+        <label class="chip active"><input type="checkbox" value="虾仁" checked> 虾仁</label>
+        <label class="chip"><input type="checkbox" value="鸡腿肉"> 鸡腿肉</label>
+        <label class="chip"><input type="checkbox" value="鱼肉"> 鱼肉</label>
+      </div>
+    </div>
+
+    <button class="btn" onclick="startGenerate()">🎯 生成我的30天减脂食谱</button>
+  </div>
+
+  <!-- Results -->
+  <div id="results">
+    <div class="card">
+      <div class="result-header">
+        <h2>📊 你的热量数据</h2>
+        <div>
+          <button class="btn btn-sm btn-outline" onclick="window.print()">🖨️ 打印食谱</button>
+          <button class="btn btn-sm" onclick="scrollToInput()">✏️ 重新计算</button>
+        </div>
+      </div>
+
+      <div class="stat-grid">
+        <div class="stat"><div class="val" id="stat-bmr">—</div><div class="lbl">基础代谢 BMR (kcal)</div></div>
+        <div class="stat"><div class="val" id="stat-tdee">—</div><div class="lbl">每日消耗 TDEE (kcal)</div></div>
+        <div class="stat"><div class="val" id="stat-target">—</div><div class="lbl">减脂摄入 (kcal/天)</div></div>
+        <div class="stat"><div class="val" id="stat-deficit">500</div><div class="lbl">每日热量缺口 (kcal)</div></div>
+      </div>
+
+      <div class="macro-legend">
+        <span><span class="dot" style="background:#f59e0b;"></span> 碳水 <strong id="macro-c">—</strong>g</span>
+        <span><span class="dot" style="background:#ef4444;"></span> 蛋白质 <strong id="macro-p">—</strong>g</span>
+        <span><span class="dot" style="background:#8b5cf6;"></span> 脂肪 <strong id="macro-f">—</strong>g</span>
+        <span style="margin-left:auto;color:var(--sub);">比例 5:3:2</span>
+      </div>
+      <div class="macro-bar">
+        <div class="c" id="bar-c" style="width:50%;"></div>
+        <div class="p" id="bar-p" style="width:30%;"></div>
+        <div class="f" id="bar-f" style="width:20%;"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>📅 30天食谱</h2>
+      <p class="desc">每天4餐：早餐 + 午餐 + 晚餐 + 加餐。蔬菜不限量，每餐至少一拳头。</p>
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+        <div class="week-tabs" id="week-tabs"></div>
+        <button class="btn btn-sm btn-outline" onclick="reshuffle()" style="margin:0;white-space:nowrap;">🔀 换一批食谱</button>
+      </div>
+      <div style="overflow-x:auto;">
+        <table class="meal-table" id="meal-table"></table>
+      </div>
+      <div class="tip-box" style="margin-top:16px;">
+        💡 <strong>提示：</strong>每餐烹饪用油约 5-8g（约1茶匙橄榄油）。蔬菜不限量，吃到饱。如果某天特别饿，加一份蔬菜，不要加碳水。
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>🔄 食物替换表</h2>
+      <p class="desc">吃腻了？同类别可以自由替换（后面的数字是替换一份需要的克数）</p>
+      <table class="meal-table">
+        <tr><th>类别</th><th>原食物</th><th>可替换为</th></tr>
+        <tr><td>碳水</td><td>米饭 50g</td><td>糙米 50g · 燕麦 55g · 土豆 230g · 红薯 200g · 全麦面包 3片</td></tr>
+        <tr><td>蛋白质</td><td>鸡胸肉 150g</td><td>鸡腿肉 150g · 牛肉 130g · 虾仁 160g · 鱼肉 170g · 鸡蛋清 8个</td></tr>
+        <tr><td>脂肪</td><td>橄榄油 5g</td><td>坚果 10g · 牛油果 35g · 花生酱 10g</td></tr>
+        <tr><td>蔬菜</td><td>西兰花</td><td>菠菜 · 小白菜 · 油麦菜 · 卷心菜 · 青椒 · 番茄 · 黄瓜</td></tr>
+      </table>
+    </div>
+
+    <div class="card">
+      <h2>🍓 低卡水果 & 营养补充</h2>
+      <p class="desc">以下水果热量低、升糖慢，可在加餐时段或两餐之间适量食用（每天建议 100~200g）</p>
+      <table class="meal-table">
+        <tr><th>水果</th><th>每100g热量</th><th>每100g碳水</th><th>特点</th></tr>
+        <tr><td>🫐 蓝莓</td><td>57 kcal</td><td>14g</td><td>抗氧化、花青素丰富</td></tr>
+        <tr><td>🍓 草莓</td><td>32 kcal</td><td>8g</td><td>维C炸弹、热量极低</td></tr>
+        <tr><td>🍉 西瓜</td><td>30 kcal</td><td>8g</td><td>水分高、饱腹感强</td></tr>
+        <tr><td>🍈 哈密瓜</td><td>34 kcal</td><td>8g</td><td>补钾、清热解暑</td></tr>
+        <tr><td>🍑 桃子</td><td>39 kcal</td><td>10g</td><td>膳食纤维丰富</td></tr>
+        <tr><td>🍊 柚子</td><td>38 kcal</td><td>9g</td><td>低GI、助代谢</td></tr>
+        <tr><td>🫒 圣女果</td><td>22 kcal</td><td>4g</td><td>几乎零负担、番茄红素</td></tr>
+      </table>
+      <div class="tip-box" style="margin-top:12px;">
+        💡 <strong>提醒：</strong>水果虽好，减脂期每天控制在 200g 以内。优先选择莓果类和瓜类，少碰榴莲、芒果、葡萄等高糖水果。
+      </div>
+    </div>
+
+    <div class="card" style="border-left: 3px solid var(--accent);">
+      <h2>⚠️ 重要声明</h2>
+      <div style="font-size:14px;line-height:1.8;color:var(--sub);">
+        <p>1. <strong>个体差异</strong>：本食谱依据通用营养学公式计算，但每个人的代谢水平、激素状况、食物耐受度不同。实际执行中请观察自身反应，必要时咨询专业营养师或医生。</p>
+        <p style="margin-top:12px;">2. <strong>微量元素补充</strong>：减脂期饮食受限，建议酌情补充：</p>
+        <p style="padding-left:16px;">
+          • 🐟 <strong>鱼油（Omega-3）</strong>：抗炎、维持关节和心血管健康<br>
+          • 💊 <strong>复合维生素</strong>：弥补饮食中可能缺乏的B族、维D、锌、镁<br>
+          • ☀️ <strong>维生素D</strong>：日照不足者尤其需要，影响代谢和情绪<br>
+          • 🦴 <strong>钙+镁</strong>：乳制品摄入少的减脂人群容易缺乏
+        </p>
+        <p style="margin-top:12px;">3. <strong>不是医疗建议</strong>：本工具生成的食谱仅供参考，不能替代专业医疗或营养处方。如有糖尿病、肾病、痛风等慢性疾病，请遵医嘱调整饮食。</p>
+        <p style="margin-top:12px;">4. <strong>倾听身体</strong>：如果持续感到头晕、乏力、情绪低落、脱发、月经紊乱（女性），请立即增加热量摄入并停止减脂。</p>
+        <p style="margin-top:12px;">5. <strong>水分补充</strong>：减脂期每日饮水建议 <strong>体重kg × 40ml</strong>，至少2L。充足的水分是脂肪代谢的必要条件。</p>
+      </div>
+    </div>
+
+    <div class="footer">
+      30天减脂饮食生成器 · 数据仅保存在你的浏览器中
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ============ FOOD DATABASE ============
+const FOODS = {
+  // per 100g: { carbs, protein, fat, kcal }
+  '燕麦':   { c:66, p:12, f:7,  kcal:338 },
+  '米饭':   { c:77, p:7,  f:1,  kcal:346 },
+  '糙米':   { c:73, p:8,  f:2,  kcal:348 },
+  '土豆':   { c:17, p:2,  f:0,  kcal:81 },
+  '红薯':   { c:20, p:1,  f:0,  kcal:86 },
+  '全麦面包':{ c:41, p:9,  f:3,  kcal:247 },
+  '鸡胸肉': { c:1,  p:23, f:2,  kcal:110 },
+  '牛肉':   { c:1,  p:21, f:5,  kcal:125 },
+  '鸡腿肉': { c:0,  p:20, f:4,  kcal:119 },
+  '虾仁':   { c:1,  p:19, f:1,  kcal:85 },
+  '鸡蛋':   { c:1,  p:13, f:9,  kcal:144 },
+  '鱼肉':   { c:0,  p:18, f:4,  kcal:100 },
+  '橄榄油': { c:0,  p:0,  f:100,kcal:900 },
+  '坚果':   { c:20, p:20, f:50, kcal:580 },
+  '酸奶':   { c:10, p:3,  f:3,  kcal:72 },
+  '牛奶':   { c:5,  p:3,  f:4,  kcal:65 },
+  '豆浆':   { c:1,  p:3,  f:2,  kcal:33 },
+  '蛋白粉': { c:4,  p:75, f:2,  kcal:380 },
+  '香蕉':   { c:22, p:1,  f:0,  kcal:93 },
+};
+
+// ============ MEAL TEMPLATES ============
+// Each template: { name, carbSource, proteinSource, vegSuggestions[], isBreakfast }
+// For breakfast: carb+protein (eggs only, no dairy). For lunch/dinner: carb+protein+veg+oil
+const BREAKFAST_TEMPLATES = [
+  { name:'燕麦鸡蛋', carb:'燕麦', protein:'鸡蛋' },
+  { name:'全麦煎蛋', carb:'全麦面包', protein:'鸡蛋' },
+  { name:'燕麦炒蛋', carb:'燕麦', protein:'鸡蛋' },
+  { name:'全麦水煮蛋', carb:'全麦面包', protein:'鸡蛋' },
+  { name:'燕麦蒸蛋', carb:'燕麦', protein:'鸡蛋' },
+  { name:'全麦蛋饼', carb:'全麦面包', protein:'鸡蛋' },
+  { name:'燕麦水煮蛋', carb:'燕麦', protein:'鸡蛋' },
+];
+
+const LUNCH_TEMPLATES = [
+  { name:'鸡胸西兰花', carb:'米饭', protein:'鸡胸肉', veg:['西兰花','胡萝卜'] },
+  { name:'牛肉青椒菌菇', carb:'糙米', protein:'牛肉', veg:['青椒','杏鲍菇'] },
+  { name:'鸡腿番茄炒蛋', carb:'米饭', protein:'鸡腿肉', veg:['番茄','生菜'] },
+  { name:'虾仁菠菜', carb:'土豆', protein:'虾仁', veg:['菠菜','蒜末'] },
+  { name:'鱼肉冬瓜', carb:'米饭', protein:'鱼肉', veg:['冬瓜','金针菇'] },
+  { name:'鸡胸卷心菜', carb:'糙米', protein:'鸡胸肉', veg:['卷心菜','青椒'] },
+  { name:'牛肉彩椒', carb:'米饭', protein:'牛肉', veg:['彩椒','洋葱'] },
+];
+
+const DINNER_TEMPLATES = [
+  { name:'鸡胸小白菜', carb:'红薯', protein:'鸡胸肉', veg:['小白菜','蒜末'] },
+  { name:'鱼肉油麦菜', carb:'土豆', protein:'鱼肉', veg:['油麦菜','蒜'] },
+  { name:'虾仁菠菜', carb:'红薯', protein:'虾仁', veg:['菠菜'] },
+  { name:'鸡腿西兰花', carb:'土豆', protein:'鸡腿肉', veg:['西兰花'] },
+  { name:'牛肉生菜', carb:'红薯', protein:'牛肉', veg:['生菜','黄瓜'] },
+  { name:'鱼肉番茄煲', carb:'土豆', protein:'鱼肉', veg:['番茄','小白菜'] },
+  { name:'鸡胸黄瓜', carb:'红薯', protein:'鸡胸肉', veg:['黄瓜','生菜'] },
+];
+
+const SNACK_TEMPLATES = [
+  { name:'坚果一把', items:[ {food:'坚果'}] },
+  { name:'蛋白粉+香蕉', items:[ {food:'蛋白粉'}, {food:'香蕉', g:100}] },
+  { name:'坚果一把', items:[ {food:'坚果'}] },
+  { name:'蛋白粉一杯', items:[ {food:'蛋白粉'}] },
+  { name:'坚果+水果', items:[ {food:'坚果'}, {food:'香蕉', g:100}] },
+  { name:'坚果一把', items:[ {food:'坚果'}] },
+  { name:'蛋白粉一杯', items:[ {food:'蛋白粉'}] },
+];
+
+// ============ HELPER: Calculate food grams to hit target macro ============
+function gramsForTarget(foodName, macroType, targetG) {
+  const f = FOODS[foodName];
+  if (!f) return 0;
+  const perG = f[macroType] / 100; // macro grams per 1g of food
+  if (perG === 0) return 0;
+  return Math.round(targetG / perG);
+}
+
+// ============ MAIN GENERATION ============
+let shuffleSeed = 0;
+let activeWeek = 0;
+
+function startGenerate() {
+  shuffleSeed = 0;
+  activeWeek = 0;
+  generate();
+}
+
+function generate() {
+  // --- Read inputs ---
+  const gender = document.getElementById('gender').value;
+  const age = parseInt(document.getElementById('age').value) || 28;
+  const height = parseFloat(document.getElementById('height').value) || 163;
+  const weight = parseFloat(document.getElementById('weight').value) || 65;
+  const activity = parseFloat(document.getElementById('activity').value) || 1.55;
+
+  // Selected food preferences
+  const getChecked = (id) => {
+    const checks = document.querySelectorAll(`#${id} input:checked`);
+    return Array.from(checks).map(c => c.value);
+  };
+  const carbPrefs = getChecked('carb-prefs');
+  const proteinPrefs = getChecked('protein-prefs');
+
+  // --- Calculations ---
+  let bmr;
+  if (gender === 'male') {
+    bmr = (10 * weight) + (6.25 * height) - (5 * age) + 5;
+  } else {
+    bmr = (10 * weight) + (6.25 * height) - (5 * age) - 161;
+  }
+  bmr = Math.round(bmr);
+
+  const tdee = Math.round(bmr * activity);
+  const deficit = parseInt(document.getElementById('deficit').value) || 500;
+  const targetKcal = Math.max(tdee - deficit, gender === 'female' ? 1200 : 1500);
+
+  // Macro split 5:3:2
+  const carbKcal = targetKcal * 0.50;
+  const proteinKcal = targetKcal * 0.30;
+  const fatKcal = targetKcal * 0.20;
+
+  const totalCarbs = Math.round(carbKcal / 4);
+  const totalProtein = Math.round(proteinKcal / 4);
+  const totalFat = Math.round(fatKcal / 9);
+
+  // Meal distribution: breakfast 25%, lunch 35%, dinner 25%, snack 15%
+  const meals = {
+    breakfast: { carb: Math.round(totalCarbs*0.25), protein: Math.round(totalProtein*0.25), fat: Math.round(totalFat*0.25) },
+    lunch:     { carb: Math.round(totalCarbs*0.35), protein: Math.round(totalProtein*0.35), fat: Math.round(totalFat*0.35) },
+    dinner:    { carb: Math.round(totalCarbs*0.25), protein: Math.round(totalProtein*0.25), fat: Math.round(totalFat*0.25) },
+    snack:     { carb: totalCarbs - Math.round(totalCarbs*0.25) - Math.round(totalCarbs*0.35) - Math.round(totalCarbs*0.25),
+                 protein: totalProtein - Math.round(totalProtein*0.25) - Math.round(totalProtein*0.35) - Math.round(totalProtein*0.25),
+                 fat: totalFat - Math.round(totalFat*0.25) - Math.round(totalFat*0.35) - Math.round(totalFat*0.25) },
+  };
+
+  // Fix any rounding negatives
+  for (const m of Object.values(meals)) {
+    if (m.carb < 0) m.carb = 0;
+    if (m.protein < 0) m.protein = 0;
+    if (m.fat < 0) m.fat = 0;
+  }
+
+  // --- Update UI: Stats ---
+  document.getElementById('stat-bmr').textContent = bmr;
+  document.getElementById('stat-tdee').textContent = tdee;
+  document.getElementById('stat-target').textContent = targetKcal;
+  document.getElementById('stat-deficit').textContent = deficit;
+  document.getElementById('macro-c').textContent = totalCarbs;
+  document.getElementById('macro-p').textContent = totalProtein;
+  document.getElementById('macro-f').textContent = totalFat;
+  document.getElementById('bar-c').style.width = '50%';
+  document.getElementById('bar-p').style.width = '30%';
+  document.getElementById('bar-f').style.width = '20%';
+
+  // --- Generate 30-day meal plan ---
+  // We create 4 weeks, each with 7 days.
+  // For food selection, filter templates by user preferences or use all available
+
+  const filterCarb = (food) => carbPrefs.length === 0 || carbPrefs.includes(food);
+  const filterProtein = (food) => proteinPrefs.length === 0 || proteinPrefs.includes(food);
+
+  // Filter templates based on preferences
+  const availBreakfasts = BREAKFAST_TEMPLATES.filter(t => filterCarb(t.carb) && filterProtein(t.protein));
+  const availLunches = LUNCH_TEMPLATES.filter(t => filterCarb(t.carb) && filterProtein(t.protein));
+  const availDinners = DINNER_TEMPLATES.filter(t => filterCarb(t.carb) && filterProtein(t.protein));
+
+  // If none available, use a safe default
+  const safeBf = availBreakfasts.length > 0 ? availBreakfasts : [{ name:'燕麦鸡蛋', carb:'燕麦', protein:'鸡蛋' }];
+  const safeLu = availLunches.length > 0 ? availLunches : [{ name:'鸡胸西兰花', carb:'米饭', protein:'鸡胸肉', veg:['西兰花'] }];
+  const safeDi = availDinners.length > 0 ? availDinners : [{ name:'鸡胸小白菜', carb:'红薯', protein:'鸡胸肉', veg:['小白菜'] }];
+
+  // Build 4 weeks of meals
+  const allWeeks = [];
+  for (let w = 0; w < 4; w++) {
+    const week = [];
+    for (let d = 0; d < 7; d++) {
+      const offset = shuffleSeed * 3; // each reshuffle shifts all templates
+      const bf = safeBf[(w * 7 + d + offset) % safeBf.length];
+      const lu = safeLu[(w * 7 + d + offset) % safeLu.length];
+      const di = safeDi[(w * 7 + d + offset) % safeDi.length];
+      const sn = SNACK_TEMPLATES[(w * 7 + d + offset) % SNACK_TEMPLATES.length];
+
+      // Calculate breakfast quantities
+      // Breakfast: carb from carb source, protein from eggs only, fat from egg yolks
+      const bfCarbG = meals.breakfast.carb;
+      const bfCarbFoodG = gramsForTarget(bf.carb, 'c', bfCarbG);
+
+      // Egg contribution — all breakfast protein comes from eggs
+      // Account for trace protein from carb source
+      const bfCarbProtein = Math.round(bfCarbFoodG * FOODS[bf.carb].p / 100);
+      const eggTargetProtein = meals.breakfast.protein - bfCarbProtein;
+      const eggG = Math.min(200, gramsForTarget('鸡蛋', 'p', Math.max(10, eggTargetProtein))); // max 4 eggs
+      const eggProtein = Math.round(eggG * FOODS['鸡蛋'].p / 100);
+      const eggFat = Math.round(eggG * FOODS['鸡蛋'].f / 100);
+
+      // Total breakfast macros
+      const totalBfProtein = bfCarbProtein + eggProtein;
+      const totalBfFat = eggFat;
+      const totalBfCarb = bfCarbG;
+
+      // Calculate lunch quantities
+      const luCarbG = Math.round(meals.lunch.carb * 0.90); // 90% from main carb source
+      const luProteinG = Math.round(meals.lunch.protein * 0.85); // 85% from main protein
+      const luCarbFoodG = gramsForTarget(lu.carb, 'c', luCarbG);
+      const luProteinFoodG = gramsForTarget(lu.protein, 'p', luProteinG);
+
+      // Fat from cooking oil + what's in protein source
+      const luProteinFat = Math.round(luProteinFoodG * FOODS[lu.protein].f / 100);
+      const luOilG = Math.max(3, meals.lunch.fat - luProteinFat);
+
+      // Calculate dinner quantities
+      const diCarbG = Math.round(meals.dinner.carb * 0.90);
+      const diProteinG = Math.round(meals.dinner.protein * 0.85);
+      const diCarbFoodG = gramsForTarget(di.carb, 'c', diCarbG);
+      const diProteinFoodG = gramsForTarget(di.protein, 'p', diProteinG);
+      const diProteinFat = Math.round(diProteinFoodG * FOODS[di.protein].f / 100);
+      const diOilG = Math.max(3, meals.dinner.fat - diProteinFat);
+
+      // Calculate snack
+      const snackDesc = sn.items.map(item => {
+        if (item.g) return `${item.food} ${item.g}g`;
+        // Calculate nut grams from snack fat target
+        const nutG = Math.round(meals.snack.fat / (FOODS['坚果'].f / 100));
+        return `${item.food} ${Math.max(10, nutG)}g`;
+      }).join(' + ');
+
+      const dayNames = ['周一','周二','周三','周四','周五','周六','周日'];
+
+      week.push({
+        day: dayNames[d],
+        breakfast: {
+          desc: `${bf.carb} ${bfCarbFoodG}g + 鸡蛋 ${eggG}g(${Math.round(eggG/50)}个)`,
+          macros: `碳${bfCarbG}g 蛋${totalBfProtein}g 脂${totalBfFat}g`
+        },
+        lunch: {
+          desc: `${lu.carb} ${luCarbFoodG}g + ${lu.protein} ${luProteinFoodG}g + ${lu.veg.join('、')} + 油${luOilG}g`,
+          macros: `碳${meals.lunch.carb}g 蛋${meals.lunch.protein}g 脂${meals.lunch.fat}g`
+        },
+        dinner: {
+          desc: `${di.carb} ${diCarbFoodG}g + ${di.protein} ${diProteinFoodG}g + ${di.veg.join('、')} + 油${diOilG}g`,
+          macros: `碳${meals.dinner.carb}g 蛋${meals.dinner.protein}g 脂${meals.dinner.fat}g`
+        },
+        snack: {
+          desc: snackDesc,
+          macros: `碳${meals.snack.carb}g 蛋${meals.snack.protein}g 脂${meals.snack.fat}g`
+        }
+      });
+    }
+    allWeeks.push(week);
+  }
+
+  // --- Render week tabs ---
+  const weekTabsEl = document.getElementById('week-tabs');
+  weekTabsEl.innerHTML = '';
+  for (let w = 0; w < 4; w++) {
+    const tab = document.createElement('span');
+    tab.className = 'week-tab' + (w === activeWeek ? ' active' : '');
+    tab.textContent = `第${w+1}周`;
+    tab.onclick = () => {
+      document.querySelectorAll('.week-tab').forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+      activeWeek = w;
+      renderWeek(allWeeks[w], w);
+    };
+    weekTabsEl.appendChild(tab);
+  }
+
+  // Store data for tab switching
+  window._mealData = allWeeks;
+
+  // Render active week
+  renderWeek(allWeeks[activeWeek], activeWeek);
+
+  // Show results
+  document.getElementById('results').style.display = 'block';
+  document.getElementById('results').scrollIntoView({ behavior: 'smooth' });
+}
+
+function reshuffle() {
+  shuffleSeed++;
+  activeWeek = document.querySelector('.week-tab.active')
+    ? Array.from(document.querySelectorAll('.week-tab')).findIndex(t => t.classList.contains('active'))
+    : 0;
+  if (activeWeek < 0) activeWeek = 0;
+  generate();
+}
+
+function renderWeek(week, weekNum) {
+  const tableEl = document.getElementById('meal-table');
+  let html = `<tr>
+    <th>日期</th>
+    <th>🥣 早餐<br><small>${Math.round(totalTarget()*0.25)} kcal</small></th>
+    <th>🍱 午餐<br><small>${Math.round(totalTarget()*0.35)} kcal</small></th>
+    <th>🌙 晚餐<br><small>${Math.round(totalTarget()*0.25)} kcal</small></th>
+    <th>🍎 加餐<br><small>${Math.round(totalTarget()*0.15)} kcal</small></th>
+  </tr>`;
+
+  for (const day of week) {
+    html += `<tr>
+      <td class="day-label">${day.day}</td>
+      <td>
+        <div class="meal-name">早餐</div>
+        ${day.breakfast.desc}<br>
+        <span class="highlight">${day.breakfast.macros}</span>
+      </td>
+      <td>
+        <div class="meal-name">午餐</div>
+        ${day.lunch.desc}<br>
+        <span class="highlight">${day.lunch.macros}</span>
+      </td>
+      <td>
+        <div class="meal-name">晚餐</div>
+        ${day.dinner.desc}<br>
+        <span class="highlight">${day.dinner.macros}</span>
+      </td>
+      <td>
+        <div class="meal-name">加餐</div>
+        ${day.snack.desc}<br>
+        <span class="highlight">${day.snack.macros}</span>
+      </td>
+    </tr>`;
+  }
+
+  tableEl.innerHTML = html;
+}
+
+function totalTarget() {
+  const el = document.getElementById('stat-target');
+  return el ? parseInt(el.textContent) || 1600 : 1600;
+}
+
+function scrollToInput() {
+  document.getElementById('input-card').scrollIntoView({ behavior: 'smooth' });
+}
+
+// --- Chip toggle ---
+document.querySelectorAll('.chip').forEach(chip => {
+  chip.addEventListener('click', function(e) {
+    e.preventDefault();
+    this.classList.toggle('active');
+    const input = this.querySelector('input');
+    if (input) input.checked = this.classList.contains('active');
+  });
+});
+
+// Auto-generate on page load for demo
+window.addEventListener('DOMContentLoaded', () => {
+  // Pre-fill with sample data, let user click to generate
+});
+</script>
+
+</body>
+</html>
